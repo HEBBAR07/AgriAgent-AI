@@ -1,25 +1,31 @@
 
-import requests
+import os
+import streamlit as st
+from groq import Groq
 
 
 def ask_llm(prompt):
-
-    url = "http://localhost:11434/api/generate"
-
-    data = {
-        "model": "llama3.2",
-        "prompt": prompt,
-        "stream": False
-    }
-
     try:
-        response = requests.post(url, json=data, timeout=120)
+        api_key = os.environ.get("GROQ_API_KEY")
 
-        response.raise_for_status()
+        if not api_key:
+            api_key = st.secrets.get("GROQ_API_KEY")
 
-        result = response.json()
+        if not api_key:
+            return "Error: GROQ_API_KEY is missing."
 
-        return result["response"]
+        client = Groq(api_key=api_key)
 
-    except requests.exceptions.RequestException as e:
-        return f"Ollama Error: {e}"
+        response = client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            messages=[
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.3,
+            max_tokens=1024
+        )
+
+        return response.choices[0].message.content
+
+    except Exception as e:
+        return f"AI Error: {e}"
