@@ -2,9 +2,7 @@
 import streamlit as st
 import sys
 import tempfile
-import io
 from pathlib import Path
-from contextlib import redirect_stdout
 
 # ---------------- PROJECT PATH ----------------
 
@@ -125,29 +123,48 @@ for key, value in defaults.items():
 
 def show_result(title, result):
     st.success(title)
+
     if isinstance(result, (dict, list)):
         st.json(result)
     else:
         st.write(result)
 
 
-def run_weather(agent, city):
-    output = io.StringIO()
+def show_weather_result(result):
 
-    with redirect_stdout(output):
-        returned = agent(city)
+    if isinstance(result, dict):
 
-    printed = output.getvalue().strip()
+        if "error" in result:
+            st.error(f"Weather API Error: {result['error']}")
+            return
 
-    if returned is not None:
-        return returned
+        st.subheader("Weather Report")
 
-    return printed
+        st.write("City:", result.get("city", "Unknown"))
+
+        st.metric(
+            "Temperature",
+            f"{result.get('temperature')} °C"
+        )
+
+        st.metric(
+            "Humidity",
+            f"{result.get('humidity')} %"
+        )
+
+        st.write(
+            "Weather:",
+            result.get("description", "Unavailable")
+        )
+
+    else:
+        st.write(result)
 
 
 # ---------------- SIDEBAR ----------------
 
 with st.sidebar:
+
     st.markdown("# 🌱 AgriAgent")
     st.caption("INTELLIGENT AGRICULTURE")
     st.markdown("---")
@@ -187,6 +204,7 @@ if page == "Dashboard":
     left, right = st.columns([1.1, 1])
 
     with left:
+
         st.markdown("""
         <div class="hero">
             <h1>Grow Smarter.<br>Farm Better.</h1>
@@ -200,6 +218,7 @@ if page == "Dashboard":
         """, unsafe_allow_html=True)
 
     with right:
+
         st.image(
             "https://images.unsplash.com/photo-1500382017468-9049fed747ef",
             use_container_width=True
@@ -224,13 +243,17 @@ if page == "Dashboard":
     ]
 
     for i in range(0, len(agents), 2):
+
         cols = st.columns(2)
 
         for j, col in enumerate(cols):
+
             if i + j < len(agents):
+
                 icon, title, description = agents[i + j]
 
                 with col:
+
                     st.markdown(f"""
                     <div class="agent-card">
                         <h3>{icon} {title}</h3>
@@ -257,10 +280,13 @@ elif page == "Crop Recommendation":
     st.write("Enter your soil and environmental information.")
 
     try:
+
         from agents.crop_agent import recommend_crop
 
         with st.form("crop_form"):
+
             st.subheader("Soil Nutrients")
+
             c1, c2, c3 = st.columns(3)
 
             N = c1.number_input("Nitrogen (N)", min_value=0.0)
@@ -268,6 +294,7 @@ elif page == "Crop Recommendation":
             K = c3.number_input("Potassium (K)", min_value=0.0)
 
             st.subheader("Environmental Conditions")
+
             c1, c2 = st.columns(2)
 
             temperature = c1.number_input("Temperature", value=25.0)
@@ -276,29 +303,41 @@ elif page == "Crop Recommendation":
             c1, c2 = st.columns(2)
 
             ph = c1.number_input(
-                "Soil pH", value=6.5, min_value=0.0, max_value=14.0
+                "Soil pH", value=6.5,
+                min_value=0.0, max_value=14.0
             )
+
             rainfall = c2.number_input(
-                "Rainfall", value=100.0, min_value=0.0
+                "Rainfall", value=100.0,
+                min_value=0.0
             )
 
             submit = st.form_submit_button("🌱 Recommend Crop")
 
         if submit:
+
             with st.spinner("Analyzing soil conditions..."):
+
                 result = recommend_crop(
-                    N, P, K, temperature, humidity, ph, rainfall
+                    N, P, K,
+                    temperature, humidity,
+                    ph, rainfall
                 )
 
             if isinstance(result, (tuple, list)) and len(result) == 2:
+
                 crop, explanation = result
+
                 st.success(f"Recommended Crop: {crop}")
+
                 st.subheader("🤖 AI Explanation")
                 st.write(explanation)
+
             else:
                 show_result("Crop recommendation generated!", result)
 
     except Exception as e:
+
         st.error(f"Crop Agent Error: {e}")
 
 
@@ -314,6 +353,7 @@ elif page == "Disease Detection":
     st.write("Upload a plant leaf photograph to detect possible diseases.")
 
     try:
+
         from agents.disease_agent import detect_disease
 
         uploaded = st.file_uploader(
@@ -323,6 +363,7 @@ elif page == "Disease Detection":
         )
 
         if uploaded:
+
             st.image(
                 uploaded,
                 caption="Your Uploaded Leaf",
@@ -330,39 +371,52 @@ elif page == "Disease Detection":
             )
 
             if st.button("🔍 Detect Disease", key="detect_button"):
+
                 temp_path = None
 
                 try:
+
                     with tempfile.NamedTemporaryFile(
                         delete=False,
                         suffix=Path(uploaded.name).suffix
                     ) as temp:
+
                         temp.write(uploaded.getvalue())
                         temp_path = Path(temp.name)
 
                     with st.spinner("Analyzing leaf image..."):
+
                         result = detect_disease(temp_path)
 
                     if isinstance(result, (tuple, list)) and len(result) == 3:
+
                         disease, confidence, explanation = result
+
                         st.success(f"Predicted Disease: {disease}")
+
                         st.metric(
                             "Detection Confidence",
                             f"{float(confidence):.2%}"
                         )
+
                         st.subheader("AI Explanation")
                         st.write(explanation)
+
                     else:
+
                         show_result("Disease analysis completed!", result)
 
                 except Exception as e:
+
                     st.error(f"Disease Detection Error: {e}")
 
                 finally:
+
                     if temp_path and temp_path.exists():
                         temp_path.unlink()
 
     except Exception as e:
+
         st.error(f"Disease Agent Error: {e}")
 
 
@@ -378,9 +432,11 @@ elif page == "Fertilizer Recommendation":
     st.write("Get fertilizer recommendations for your crop.")
 
     try:
+
         from agents.fertilizer_agent import recommend_fertilizer
 
         with st.form("fertilizer_form"):
+
             crop = st.text_input(
                 "Crop Name",
                 placeholder="Example: Rice"
@@ -393,16 +449,24 @@ elif page == "Fertilizer Recommendation":
             K = c3.number_input("Potassium", min_value=0.0)
 
             ph = st.number_input(
-                "Soil pH", min_value=0.0, max_value=14.0, value=6.5
+                "Soil pH",
+                min_value=0.0,
+                max_value=14.0,
+                value=6.5
             )
 
             submit = st.form_submit_button("🧪 Get Recommendation")
 
         if submit:
+
             if not crop.strip():
+
                 st.warning("Enter a crop name.")
+
             else:
+
                 with st.spinner("Preparing recommendation..."):
+
                     result = recommend_fertilizer(
                         crop.strip(), N, P, K, ph
                     )
@@ -410,6 +474,7 @@ elif page == "Fertilizer Recommendation":
                 show_result("Recommendation Generated!", result)
 
     except Exception as e:
+
         st.error(f"Fertilizer Agent Error: {e}")
 
 
@@ -425,31 +490,34 @@ elif page == "Weather Forecast":
     st.write("Enter your city to get the weather report.")
 
     try:
+
         from agents.weather_agent import get_weather
 
         with st.form("weather_form"):
+
             city = st.text_input(
-                "City Name", placeholder="Example: Bengaluru"
+                "City Name",
+                placeholder="Example: Bengaluru"
             )
+
             submit = st.form_submit_button("🌤️ Get Weather")
 
         if submit:
-            if not city.strip():
-                st.warning("Please enter your city.")
-            else:
-                with st.spinner("Getting weather information..."):
-                    result = run_weather(get_weather, city.strip())
 
-                if result:
-                    st.subheader("Weather Report")
-                    if isinstance(result, (dict, list)):
-                        st.json(result)
-                    else:
-                        st.markdown(str(result))
-                else:
-                    st.warning("Weather agent did not return a report.")
+            if not city.strip():
+
+                st.warning("Please enter your city.")
+
+            else:
+
+                with st.spinner("Getting weather information..."):
+
+                    result = get_weather(city.strip())
+
+                show_weather_result(result)
 
     except Exception as e:
+
         st.error(f"Weather Agent Error: {e}")
 
 
@@ -469,7 +537,7 @@ elif page == "AI Assistant":
         Get intelligent agricultural solutions through collaboration
         between Crop, Disease, Fertilizer and Weather Agents.
         </p>
-        <h4>🌱 Powered by Ollama | Llama 3.2</h4>
+        <h4>🌱 Powered by Groq AI | Llama 3.3</h4>
     </div>
     """, unsafe_allow_html=True)
 
@@ -478,19 +546,27 @@ elif page == "AI Assistant":
     )
 
     try:
+
         from coordinator.ai_coordinator import collaborate_agents
+
     except Exception as e:
+
         st.error(f"Coordinator Import Error: {e}")
         st.stop()
 
+    # DISPLAY CHAT HISTORY
+
     for msg in st.session_state.chat_history:
+
         with st.chat_message(msg["role"]):
             st.markdown(msg["content"])
 
     col1, col2 = st.columns([4, 1])
 
     with col2:
+
         if st.button("🗑️ Clear Chat", use_container_width=True):
+
             st.session_state.chat_history = []
             st.rerun()
 
@@ -507,6 +583,7 @@ elif page == "AI Assistant":
         )
 
         st.markdown("---")
+
         st.subheader("🌱 1. Soil and Climate Information")
 
         c1, c2, c3 = st.columns(3)
@@ -528,30 +605,42 @@ elif page == "AI Assistant":
         c1, c2 = st.columns(2)
 
         ph = c1.number_input(
-            "Soil pH", min_value=0.0, max_value=14.0,
-            value=6.5, key="multi_ph"
+            "Soil pH",
+            min_value=0.0,
+            max_value=14.0,
+            value=6.5,
+            key="multi_ph"
         )
 
         rainfall = c2.number_input(
-            "Rainfall (mm)", min_value=0.0,
-            value=100.0, key="multi_rainfall"
+            "Rainfall (mm)",
+            min_value=0.0,
+            value=100.0,
+            key="multi_rainfall"
         )
 
         st.markdown("---")
+
         st.subheader("🧪 2. Fertilizer Information")
 
         crop = st.text_input(
-            "Crop Name", placeholder="Example: Tomato", key="multi_crop"
+            "Crop Name",
+            placeholder="Example: Tomato",
+            key="multi_crop"
         )
 
         st.markdown("---")
+
         st.subheader("🌦️ 3. Weather Information")
 
         city = st.text_input(
-            "Your City", placeholder="Example: Bengaluru", key="multi_city"
+            "Your City",
+            placeholder="Example: Bengaluru",
+            key="multi_city"
         )
 
         st.markdown("---")
+
         st.subheader("🍃 4. Disease Detection")
 
         uploaded = st.file_uploader(
@@ -561,8 +650,12 @@ elif page == "AI Assistant":
         )
 
         if uploaded:
-            st.image(uploaded, caption="Uploaded Plant Leaf",
-                     use_container_width=True)
+
+            st.image(
+                uploaded,
+                caption="Uploaded Plant Leaf",
+                use_container_width=True
+            )
 
         submit = st.form_submit_button(
             "🚀 Start Multi-Agent Collaboration",
@@ -572,9 +665,11 @@ elif page == "AI Assistant":
     if submit:
 
         if not question.strip():
+
             st.warning("Please enter your farming question.")
 
         else:
+
             details = {
                 "N": N,
                 "P": P,
@@ -590,25 +685,31 @@ elif page == "AI Assistant":
             temp_path = None
 
             try:
+
                 if uploaded:
+
                     with tempfile.NamedTemporaryFile(
                         delete=False,
                         suffix=Path(uploaded.name).suffix
                     ) as temp:
+
                         temp.write(uploaded.getvalue())
                         temp_path = Path(temp.name)
 
                     details["image_path"] = temp_path
 
-                previous_history = list(st.session_state.chat_history)
+                previous_history = list(
+                    st.session_state.chat_history
+                )
 
                 with st.spinner(
                     "🤖 AI Coordinator is activating specialist agents..."
                 ):
-                    # Match the two-argument coordinator interface.
+
                     result = collaborate_agents(
                         question,
-                        details
+                        details,
+                        previous_history
                     )
 
                 answer = str(result)
@@ -623,13 +724,21 @@ elif page == "AI Assistant":
                     "content": answer
                 })
 
+                st.session_state.last_results = {
+                    "question": question,
+                    "answer": answer
+                }
+
                 st.success("Multi-Agent Collaboration Completed!")
+
                 st.rerun()
 
             except Exception as e:
+
                 st.error(f"Multi-Agent Execution Error: {e}")
 
             finally:
+
                 if temp_path and temp_path.exists():
                     temp_path.unlink()
 

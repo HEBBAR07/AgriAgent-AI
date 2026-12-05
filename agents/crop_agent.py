@@ -1,11 +1,17 @@
 
 import joblib
 import pandas as pd
+import sys
 from pathlib import Path
-from langchain_ollama import ChatOllama
 
 # Project directory
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+# Use shared Groq AI connection
+from models.llm import ask_llm
 
 # Load trained ML model
 model_data = joblib.load(BASE_DIR / "models" / "crop_model.pkl")
@@ -13,11 +19,6 @@ model_data = joblib.load(BASE_DIR / "models" / "crop_model.pkl")
 model = model_data["model"]
 features = model_data["features"]
 
-# Connect to Ollama
-llm = ChatOllama(
-    model="llama3.2",
-    temperature=0
-)
 
 def recommend_crop(N, P, K, temperature, humidity, ph, rainfall):
 
@@ -30,7 +31,7 @@ def recommend_crop(N, P, K, temperature, humidity, ph, rainfall):
     # Machine Learning prediction
     prediction = model.predict(input_data)[0]
 
-    # Ask Llama to explain the prediction
+    # Ask AI to explain the prediction
     prompt = f"""
     The ML model predicted that the suitable crop is {prediction}.
 
@@ -48,9 +49,9 @@ def recommend_crop(N, P, K, temperature, humidity, ph, rainfall):
     Give a simple explanation.
     """
 
-    response = llm.invoke(prompt)
+    explanation = ask_llm(prompt)
 
-    return prediction, response.content
+    return prediction, explanation
 
 
 # Run the agent

@@ -132,23 +132,17 @@ def extract_previous_context(conversation_history):
 
 def run_crop_agent(details):
 
-    from agents.crop_agent import recommend_crop
+    from agents.crop import recommend_crop
 
-    output = StringIO()
-
-    with redirect_stdout(output):
-
-        result = recommend_crop(
-            float(details["N"]),
-            float(details["P"]),
-            float(details["K"]),
-            float(details["temperature"]),
-            float(details["humidity"]),
-            float(details["ph"]),
-            float(details["rainfall"])
-        )
-
-    printed = output.getvalue().strip()
+    result = recommend_crop(
+        float(details["N"]),
+        float(details["P"]),
+        float(details["K"]),
+        float(details["temperature"]),
+        float(details["humidity"]),
+        float(details["ph"]),
+        float(details["rainfall"])
+    )
 
     crop_name = None
     explanation = None
@@ -159,9 +153,6 @@ def run_crop_agent(details):
 
     elif result is not None:
         explanation = str(result)
-
-    if printed:
-        explanation = printed
 
     return crop_name, explanation or "No crop explanation returned."
 
@@ -180,7 +171,7 @@ def execute_agent(category, details):
 
         elif category == "DISEASE":
 
-            from agents.disease_agent import detect_disease
+            from agents.disease import detect_disease
 
             return run_agent_function(
                 lambda: detect_disease(
@@ -190,7 +181,7 @@ def execute_agent(category, details):
 
         elif category == "FERTILIZER":
 
-            from agents.fertilizer_agent import recommend_fertilizer
+            from agents.fertilizer import recommend_fertilizer
 
             return run_agent_function(
                 lambda: recommend_fertilizer(
@@ -204,7 +195,7 @@ def execute_agent(category, details):
 
         elif category == "WEATHER":
 
-            from agents.weather_agent import get_weather
+            from agents.weather import get_weather
 
             return run_agent_function(
                 lambda: get_weather(details["city"])
@@ -506,3 +497,7 @@ Use simple language that farmers can understand.
             combined_results
             + f"\n\nAI Summary Error: {str(e)}"
         )
+
+
+if __name__ == "__main__":
+    ai_assistant()

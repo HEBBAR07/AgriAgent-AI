@@ -1,10 +1,16 @@
 
 from transformers import pipeline
-from langchain_ollama import ChatOllama
 from pathlib import Path
+import sys
 
 # Project directory
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+# Shared Groq AI connection
+from models.llm import ask_llm
 
 # Load pretrained plant disease detection model
 print("Loading Plant Disease Detection Model...")
@@ -15,12 +21,6 @@ disease_model = pipeline(
 )
 
 print("Disease Detection Model Loaded Successfully!")
-
-# Connect to Ollama
-llm = ChatOllama(
-    model="llama3.2",
-    temperature=0
-)
 
 
 def detect_disease(image_path):
@@ -43,7 +43,7 @@ def detect_disease(image_path):
             "leaf image or consult an agricultural expert."
         )
 
-    # Ask Llama to explain the result
+    # Ask Groq AI to explain the result
     prompt = f"""
     A plant disease classification model predicted: {disease}.
 
@@ -60,9 +60,9 @@ def detect_disease(image_path):
     Do not claim this is a confirmed diagnosis.
     """
 
-    response = llm.invoke(prompt)
+    explanation = ask_llm(prompt)
 
-    return disease, confidence, response.content
+    return disease, confidence, explanation
 
 
 # Test the agent

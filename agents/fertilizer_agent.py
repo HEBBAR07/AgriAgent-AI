@@ -1,11 +1,4 @@
-
-from langchain_ollama import ChatOllama
-
-# Connect to Ollama
-llm = ChatOllama(
-    model="llama3.2",
-    temperature=0
-)
+from models.llm import ask_llm
 
 
 def recommend_fertilizer(crop, nitrogen, phosphorus, potassium, ph):
@@ -37,9 +30,9 @@ def recommend_fertilizer(crop, nitrogen, phosphorus, potassium, ph):
     - Use simple language for farmers.
     """
 
-    response = llm.invoke(prompt)
+    response = ask_llm(prompt)
 
-    return response.content
+    return response
 
 
 # Test the agent

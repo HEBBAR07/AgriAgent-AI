@@ -1,34 +1,40 @@
 
+import streamlit as st
 import requests
-
-API_KEY = "19d0ccb018254a31fef585aa2abd8d53"
 
 
 def get_weather(city):
 
-    url = "https://api.openweathermap.org/data/2.5/weather"
+    try:
+        API_KEY = st.secrets["OPENWEATHER_API_KEY"]
 
-    params = {
-        "q": city,
-        "appid": API_KEY,
-        "units": "metric"
-    }
+        url = "https://api.openweathermap.org/data/2.5/weather"
 
-    response = requests.get(url, params=params, timeout=15)
+        params = {
+            "q": city,
+            "appid": API_KEY,
+            "units": "metric"
+        }
 
-    data = response.json()
+        response = requests.get(
+            url,
+            params=params,
+            timeout=15
+        )
 
-    if response.status_code == 200:
+        data = response.json()
 
-        temperature = data["main"]["temp"]
-        humidity = data["main"]["humidity"]
-        description = data["weather"][0]["description"]
+        if response.status_code != 200:
+            return {
+                "error": data.get("message", "Weather API Error")
+            }
 
-        print("\n===== WEATHER FORECAST =====")
-        print("City:", city)
-        print("Temperature:", temperature, "°C")
-        print("Humidity:", humidity, "%")
-        print("Weather:", description)
+        return {
+            "city": data.get("name", city),
+            "temperature": data["main"]["temp"],
+            "humidity": data["main"]["humidity"],
+            "description": data["weather"][0]["description"]
+        }
 
-    else:
-        print("Weather API Error:", data.get("message"))
+    except Exception as e:
+        return {"error": str(e)}

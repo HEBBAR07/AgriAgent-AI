@@ -1,8 +1,9 @@
+from langchain_groq import ChatGroq
+import streamlit as st
 
-from langchain_ollama import ChatOllama
-
-llm = ChatOllama(
-    model="llama3.2",
+llm = ChatGroq(
+    model="llama-3.3-70b-versatile",
+    groq_api_key=st.secrets["GROQ_API_KEY"],
     temperature=0
 )
 
